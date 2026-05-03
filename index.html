@@ -5,46 +5,162 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Life and Death — Augmenté</title>
 <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
-<script src="https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
 <style>
-  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #000; }
-  .hint {
-    position: fixed; top: 1.2rem; left: 50%; transform: translateX(-50%);
-    background: rgba(0, 174, 239, 0.92); color: white;
-    padding: 0.7rem 1.2rem; border-radius: 4px;
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
     font-family: ui-monospace, "SF Mono", Menlo, monospace;
-    font-size: 0.8rem; letter-spacing: 0.05em; text-transform: uppercase;
-    z-index: 100; pointer-events: none;
+  }
+  a-scene {
+    width: 100vw !important;
+    height: 100vh !important;
+  }
+  #start {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #00AEEF;
+    color: white;
+    z-index: 1000;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #start h1 {
+    font-size: 1.4rem;
+    font-weight: 400;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin: 0 0 1rem 0;
+  }
+  #start p {
+    font-size: 0.85rem;
+    line-height: 1.5;
+    max-width: 18rem;
+    text-align: center;
+    margin: 0 0 2rem 0;
+    opacity: 0.85;
+  }
+  #start button {
+    background: white;
+    color: #00AEEF;
+    border: none;
+    padding: 1rem 2rem;
+    font-family: inherit;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+  }
+  .hint {
+    position: fixed;
+    top: 1.2rem; left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 174, 239, 0.92);
+    color: white;
+    padding: 0.6rem 1.1rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    z-index: 100;
+    pointer-events: none;
+    display: none;
   }
   .credits {
-    position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%);
-    color: rgba(255,255,255,0.6); font-size: 0.7rem; font-family: monospace;
-    z-index: 100; pointer-events: none; text-align: center;
+    position: fixed;
+    bottom: 1rem; left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255,255,255,0.55);
+    font-size: 0.65rem;
+    z-index: 100;
+    pointer-events: none;
+    text-align: center;
+    line-height: 1.5;
+    display: none;
   }
 </style>
 </head>
 <body>
-<div class="hint">Pointez le téléphone sur le poster</div>
+
+<div id="start">
+  <h1>Life and Death</h1>
+  <p>Pose to Pose · DeeKay Kwon · 2021<br>Augmentation WebAR</p>
+  <button id="startBtn">Démarrer</button>
+</div>
+
+<div class="hint" id="hint">Pointez sur le poster</div>
+<div class="credits" id="credits">DeeKay Kwon · Life and Death · 2021<br>ESAD Amiens 2026</div>
+
 <a-scene
-  mindar-image="imageTargetSrc: ./targets.mind; autoStart: true; uiScanning: yes; uiLoading: yes;"
+  mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; uiScanning: no; uiLoading: no;"
   color-space="sRGB"
-  embedded
   vr-mode-ui="enabled: false"
   device-orientation-permission-ui="enabled: false">
   <a-assets>
-    <video id="lifedeath" src="./life_and_death_web.mp4" preload="auto" loop muted playsinline webkit-playsinline crossorigin="anonymous"></video>
+    <video
+      id="lifedeath"
+      src="./life_and_death_web.mp4"
+      preload="auto"
+      loop
+      muted
+      playsinline
+      webkit-playsinline
+      crossorigin="anonymous">
+    </video>
   </a-assets>
   <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
   <a-entity mindar-image-target="targetIndex: 0">
     <a-video src="#lifedeath" position="0 0 0" height="1.33" width="1" rotation="0 0 0"></a-video>
   </a-entity>
 </a-scene>
-<div class="credits">DeeKay Kwon · Life and Death · 2021<br>Pose to Pose · ESAD Amiens 2026</div>
+
 <script>
-  const target = document.querySelector('a-entity[mindar-image-target]');
-  const video = document.getElementById('lifedeath');
-  target.addEventListener('targetFound', () => { video.play(); });
-  target.addEventListener('targetLost', () => { video.pause(); });
+  const startScreen = document.getElementById('start');
+  const startBtn = document.getElementById('startBtn');
+  const hint = document.getElementById('hint');
+  const credits = document.getElementById('credits');
+
+  startBtn.addEventListener('click', async () => {
+    startScreen.style.display = 'none';
+    hint.style.display = 'block';
+    credits.style.display = 'block';
+
+    const sceneEl = document.querySelector('a-scene');
+
+    // attendre que la scène soit prête
+    if (sceneEl.hasLoaded) {
+      startAR(sceneEl);
+    } else {
+      sceneEl.addEventListener('loaded', () => startAR(sceneEl));
+    }
+  });
+
+  function startAR(sceneEl) {
+    const arSystem = sceneEl.systems['mindar-image-system'];
+    arSystem.start();
+
+    const target = document.querySelector('a-entity[mindar-image-target]');
+    const video = document.getElementById('lifedeath');
+
+    target.addEventListener('targetFound', () => {
+      hint.style.display = 'none';
+      video.play();
+    });
+    target.addEventListener('targetLost', () => {
+      hint.style.display = 'block';
+      video.pause();
+    });
+  }
 </script>
+
 </body>
 </html>
